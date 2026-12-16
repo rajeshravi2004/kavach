@@ -3,7 +3,7 @@ import tarfile
 import time
 from pathlib import Path
 
-from .api import State, confirm_spend, to_json
+from .api import State, confirm_spend, poll, to_json
 from .config import BASE_MODEL, JOB_VERSION, MAX_ITERATIONS, MODEL_DIR, TARGET_WIN_RATE
 
 TERMINAL = {"succeeded", "failed", "cancelled"}
@@ -24,7 +24,8 @@ def train(client, state: State, confirmed: bool) -> None:
             dataset_id=dataset["id"],
             model=BASE_MODEL,
             training_method="instruction",
-            column_mapping={"prompt": "prompt", "completion": "completion"},
+            # Uploaded raw datasets keep the file columns under an "original_" prefix.
+            column_mapping={"prompt": "original_prompt", "completion": "original_completion"},
             max_iterations=MAX_ITERATIONS,
             target_win_rate=TARGET_WIN_RATE,
             idempotency_key=f"kavach-run-{JOB_VERSION}",
@@ -40,7 +41,7 @@ def train(client, state: State, confirmed: bool) -> None:
 
 def wait_for_run(client, run_id: str, poll_seconds: int = 60):
     while True:
-        run = client.autoscientist.get(run_id)
+        run = poll(lambda: client.autoscientist.get(run_id))
         print(
             f"[{time.strftime('%H:%M:%S')}] {run.status}  iteration "
             f"{run.iterations_completed}/{run.max_iterations}  best win rate {run.best_win_rate}",

@@ -1,0 +1,25 @@
+{
+  "system": "base",
+  "test_set": "test_real",
+  "n": 1000,
+  "valid_json": 0.912,
+  "verdict_accuracy": 0.566,
+  "scam_caught": 0.906,
+  "false_alarms": 0.58,
+  "balanced_accuracy": 0.663,
+  "spam_flagged": 0.88,
+  "type_accuracy": null,
+  "seconds_per_msg": 1.1555743164999985,
+  "counts": {
+    "valid": 912,
+    "correct": 566,
+    "scams": 500,
+    "caught": 453,
+    "safes": 400,
+    "alarms": 232,
+    "spams": 100,
+    "spam_flagged": 88,
+    "typed": 0,
+    "type_hits": 0
+  }
+}

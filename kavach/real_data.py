@@ -11,6 +11,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from .config import CACHE_DIR, LARGE_MODEL, REAL_SETS, REAL_SOURCE_DIR, REAL_SOURCE_URL, SEED
+from .api import hosted_call
 from .dataset import Example, save_examples
 from .schema import SCAM_TYPES, Prediction, build_prompt, contract_problems, parse_prediction
 
@@ -99,7 +100,7 @@ Reply with ONLY one minified JSON object, no other text:
 - <URL> and <PHONE_NUMBER> mean a link or phone number was hidden."""
 
 
-def label_train(client, workers: int = 8) -> None:
+def label_train(client, workers: int = 4) -> None:
     """Label sampled real training rows with the large hosted model (cached, resumable)."""
     rows = _sample_set("train_real")
     cache = _LabelCache()
@@ -109,18 +110,7 @@ def label_train(client, workers: int = 8) -> None:
 
     def label(row: dict) -> tuple[dict, str | None]:
         verdict = SOURCE_LABEL_TO_VERDICT[row["label"]]
-        try:
-            response = client.responses.create(
-                model=LARGE_MODEL,
-                instructions=TEACHER_INSTRUCTIONS.format(verdict=verdict),
-                input=_prompt(row),
-                temperature=0,
-                max_output_tokens=300,
-            )
-            return row, response.output_text
-        except Exception as exc:  # keep going; failures are retried on the next run
-            print(f"  error: {exc}")
-            return row, None
+        return row, hosted_call(client, LARGE_MODEL, TEACHER_INSTRUCTIONS.format(verdict=verdict), _prompt(row))
 
     with ThreadPoolExecutor(workers) as pool:
         for i, (row, text) in enumerate(pool.map(label, todo), 1):

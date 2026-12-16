@@ -2,12 +2,14 @@
 import random
 
 from .api import State, to_json, wait_for_dataset
-from .config import JOB_VERSION, SEED, TEST_SETS, TRAIN_FILE
+from .config import JOB_VERSION, SEED, SYNTHETIC_EXTRA, TEST_SETS, TRAIN_FILE
 from .dataset import load_examples, message_key, path_of, save_examples
+
+TRAIN_PARTS = ("synthetic_train_checked", f"{SYNTHETIC_EXTRA}_checked", "train_real")
 
 
 def build() -> None:
-    """data/synthetic_train + data/train_real -> data/train_combined (free).
+    """Label-checked synthetic rows + real rows -> data/train_combined (free).
 
     Drops duplicates and any message that also appears in a test set.
     """
@@ -19,7 +21,7 @@ def build() -> None:
             print(f"  warning: {name} not built yet, so leak check against it is skipped")
 
     merged, seen, leaks, dupes = [], set(), 0, 0
-    for name in ("synthetic_train", "train_real"):
+    for name in TRAIN_PARTS:
         for ex in load_examples(name):
             key = message_key(ex.prompt)
             if key in test_keys:

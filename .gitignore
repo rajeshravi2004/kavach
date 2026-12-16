@@ -6,3 +6,4 @@ state.json
 data/raw/
 data/cache/
 reports/predictions_*
+build/

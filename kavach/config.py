@@ -13,18 +13,43 @@ DATASET_PROMPT_FILE = ROOT / "prompts" / "dataset_prompt.md"
 SEED = 42
 
 # ---------------------------------------------------------------- synthetic data (Adaption Invent)
+# One long prompt asking for a percentage mix does not work: Invent returned 90%
+# English and 77% scams. So each Invent request asks for ONE verdict in ONE
+# language ("bucket"), which gives exact control at the same price per row.
 
 
 @dataclass(frozen=True)
-class SyntheticSplit:
-    dataset_name: str
+class Bucket:
+    split: str      # "synthetic_train" or "synthetic_test"
+    verdict: str    # scam | suspicious | spam | safe
+    language: str   # key of LANGUAGES in synthetic.py
     rows: int
 
+    @property
+    def name(self) -> str:
+        return f"{self.split}-{self.verdict}-{self.language}"
 
-SYNTHETIC_SPLITS = {
-    "synthetic_train": SyntheticSplit("kavach-synthetic-train", 1500),
-    "synthetic_test": SyntheticSplit("kavach-synthetic-test", 300),
-}
+
+def _buckets(split: str, plan: dict[str, dict[str, int]]) -> list[Bucket]:
+    return [Bucket(split, verdict, language, rows)
+            for verdict, by_language in plan.items() for language, rows in by_language.items()]
+
+
+SYNTHETIC_BUCKETS = _buckets("synthetic_train", {   # 1,220 rows
+    "scam":       {"english": 130, "hinglish": 170, "tanglish": 110, "hindi": 50, "tamil": 30},
+    "safe":       {"english": 110, "hinglish": 110, "tanglish": 70, "hindi": 40, "tamil": 30},
+    "suspicious": {"english": 50, "hinglish": 50, "tanglish": 30, "hindi": 20},
+    "spam":       {"english": 60, "hinglish": 80, "tanglish": 50, "hindi": 30},
+}) + _buckets("synthetic_test", {                    # 250 rows, code-mixed and Indic scripts only
+    "scam":       {"hinglish": 50, "tanglish": 35, "hindi": 15, "tamil": 10},
+    "safe":       {"hinglish": 35, "tanglish": 25, "hindi": 10, "tamil": 10},
+    "suspicious": {"hinglish": 10, "tanglish": 10},
+    "spam":       {"hinglish": 20, "tanglish": 15, "hindi": 5},
+})
+
+# A first single-prompt test set (300 rows, mostly English). Kept as extra
+# English training data rather than wasted.
+SYNTHETIC_EXTRA = "synthetic_extra"
 
 # ---------------------------------------------------------------- real data
 # Real, human-labelled messages from rasheq/scam-shield-sms (CC BY 4.0), which

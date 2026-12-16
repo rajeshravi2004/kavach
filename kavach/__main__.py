@@ -4,8 +4,10 @@ Pipeline, in order (credits in brackets):
   estimate                        price synthetic data, check model id        [free]
   real-download                   fetch the real labelled SMS source          [free]
   real-eval-sets                  build held-out real test + validation sets  [free]
-  generate --split synthetic_test --yes                                       [30]
-  generate --split synthetic_train --yes                                      [150]
+  generate --split synthetic_test --yes    250 code-mixed rows, per bucket    [25]
+  generate --split synthetic_train --yes   1,250 rows, per bucket             [125]
+  label-check --set synthetic_train        large model re-checks verdicts     [<1]
+  label-check --set synthetic_extra                                           [<1]
   real-label                      label real training rows (large model)      [<1]
   build-train                     merge + de-duplicate + leak check           [free]
   audit --set train_combined      quality report for any data file            [free]
@@ -14,13 +16,15 @@ Pipeline, in order (credits in brackets):
   status                          recorded jobs and their live status         [free]
   download                        fetch the trained LoRA adapter              [free]
   evaluate --set test_real        base vs fine-tuned vs large hosted model    [<1 for hosted]
+  report --set test_real          combined results table from saved scores    [free]
   predict "message"               classify one message
+  publish --target hf|kaggle --yes [--public]   upload data + model (private by default)
 """
 import argparse
 
-from . import real_data, synthetic, training, training_set
+from . import label_check, real_data, synthetic, training, training_set
 from .api import State, get_client, to_json
-from .config import BASE_MODEL, SYNTHETIC_SPLITS, TEST_SETS
+from .config import BASE_MODEL, TEST_SETS
 from .dataset import audit
 from .predictors import SYSTEMS, make_predictor
 from .schema import build_prompt
@@ -41,12 +45,15 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_parser("download")
 
     gen = sub.add_parser("generate")
-    gen.add_argument("--split", choices=SYNTHETIC_SPLITS, required=True)
+    gen.add_argument("--split", choices=["synthetic_train", "synthetic_test"], required=True)
     gen.add_argument("--yes", action="store_true", help="confirm spending credits")
 
     aud = sub.add_parser("audit")
     aud.add_argument("--set", default="train_combined", help="file name in data/")
     aud.add_argument("--samples", type=int, default=8)
+
+    chk = sub.add_parser("label-check")
+    chk.add_argument("--set", required=True, help="synthetic file in data/ to re-check")
 
     trn = sub.add_parser("train")
     trn.add_argument("--yes", action="store_true", help="confirm spending credits")
@@ -56,11 +63,18 @@ def _parser() -> argparse.ArgumentParser:
     ev.add_argument("--systems", default=",".join(SYSTEMS), help=f"comma list of {SYSTEMS}")
     ev.add_argument("--limit", type=int, help="only the first N rows")
 
+    rep = sub.add_parser("report")
+    rep.add_argument("--set", default="test_real")
+
     pr = sub.add_parser("predict")
     pr.add_argument("message")
     pr.add_argument("--sender", default="unknown")
     pr.add_argument("--channel", default="SMS", choices=["SMS", "WhatsApp"])
     pr.add_argument("--system", default="finetuned", choices=SYSTEMS)
+    pub = sub.add_parser("publish")
+    pub.add_argument("--target", choices=["hf", "kaggle"], required=True)
+    pub.add_argument("--yes", action="store_true", help="confirm uploading")
+    pub.add_argument("--public", action="store_true", help="make it public (default: private)")
     return parser
 
 
@@ -79,6 +93,8 @@ def main() -> None:
         real_data.label_train(get_client())
     elif cmd == "generate":
         synthetic.generate(get_client(), state, args.split, args.yes)
+    elif cmd == "label-check":
+        label_check.check(get_client(), args.set)
     elif cmd == "build-train":
         training_set.build()
     elif cmd == "audit":
@@ -96,6 +112,16 @@ def main() -> None:
 
         systems = args.systems.split(",")
         evaluate(systems, args.set, get_client() if "hosted" in systems else None, args.limit)
+    elif cmd == "publish":
+        from . import publish
+
+        if not args.yes:
+            raise SystemExit("publish uploads files to your account. Re-run with --yes.")
+        (publish.hugging_face if args.target == "hf" else publish.kaggle_dataset)(args.public)
+    elif cmd == "report":
+        from .evaluation import report
+
+        report(args.set)
     elif cmd == "predict":
         predict = make_predictor(args.system, get_client() if args.system == "hosted" else None)
         print(predict([build_prompt(args.message, args.channel, args.sender)])[0])

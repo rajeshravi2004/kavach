@@ -36,8 +36,23 @@ def evaluate(systems: list[str], test_set: str, client=None, limit: int | None =
         print(f"\n=== {system} on {test_set} ({len(examples)} rows) ===")
         predict = make_predictor(system, client)
         results.append(_score(system, test_set, predict, examples))
-    _write_table(results, test_set)
+    report(test_set)
     return results
+
+
+SYSTEM_ORDER = ("base", "finetuned", "hosted")
+
+
+def report(test_set: str) -> None:
+    """Combined table from every saved scores file for this test set (runs may be separate)."""
+    results = []
+    for system in SYSTEM_ORDER:
+        path = REPORTS_DIR / f"scores_{test_set}_{system}.json"
+        if path.exists():
+            results.append(Scores(**json.loads(path.read_text(encoding="utf-8"))))
+    if not results:
+        raise SystemExit(f"No scores saved for {test_set} yet.")
+    _write_table(results, test_set)
 
 
 def _rate(hits: int, total: int) -> float:

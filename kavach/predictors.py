@@ -9,6 +9,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
+from .api import hosted_call
 from .config import BASE_MODEL, LARGE_MODEL
 from .schema import ZERO_SHOT_INSTRUCTIONS
 
@@ -32,19 +33,10 @@ def make_predictor(system: str, client=None) -> Predictor:
 
 # ---------------------------------------------------------------- hosted
 
-def _hosted(client, model: str, workers: int = 8) -> Predictor:
+def _hosted(client, model: str, workers: int = 4) -> Predictor:
     def one(prompt: str) -> str:
-        try:
-            response = client.responses.create(
-                model=model,
-                instructions=ZERO_SHOT_INSTRUCTIONS,
-                input=prompt,
-                temperature=0,
-                max_output_tokens=300,
-            )
-            return response.output_text
-        except Exception as exc:  # scored as invalid output rather than crashing the run
-            return f"ERROR: {exc}"
+        # A failed call is scored as invalid output rather than crashing the run.
+        return hosted_call(client, model, ZERO_SHOT_INSTRUCTIONS, prompt) or "ERROR"
 
     def predict(prompts: list[str]) -> list[str]:
         with ThreadPoolExecutor(workers) as pool:

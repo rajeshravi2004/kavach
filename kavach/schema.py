@@ -71,6 +71,35 @@ def parse_prediction(text: str) -> Prediction | None:
     )
 
 
+# Generated data sometimes names scam types in free text ("lottery scam",
+# "phishing"). Map them onto the fixed list by keyword, first match wins.
+_TYPE_KEYWORDS = (
+    ("upi_collect_request", ("collect", "upi pin", "upi request")),
+    ("digital_arrest", ("arrest", "police", "cbi", "customs officer")),
+    ("kyc_update", ("kyc", "pan", "aadhaar", "account block", "account suspension")),
+    ("otp_fraud", ("otp",)),
+    ("fake_job_task", ("job", "task", "work from home", "part time", "part-time", "recruit")),
+    ("lottery_prize", ("lottery", "prize", "kbc", "lucky", "reward", "winner")),
+    ("electricity_bill", ("electric", "bijli", "power", "bill")),
+    ("courier_customs", ("courier", "parcel", "customs", "delivery", "shipment")),
+    ("investment_trading", ("invest", "trading", "crypto", "stock", "share market")),
+    ("loan_app", ("loan",)),
+    ("refund_cashback", ("refund", "cashback")),
+    ("fake_customer_care", ("customer care", "customer support", "helpline", "support")),
+    ("impersonation_family", ("impersonat", "family", "relative", "friend", "emergency")),
+)
+
+
+def normalize_scam_type(pred: Prediction) -> Prediction:
+    """Force scam_type into SCAM_TYPES (spam/safe -> none, unknown scam -> other_scam)."""
+    if pred.verdict in ("safe", "spam"):
+        pred.scam_type, pred.red_flags = "none", []
+    elif pred.scam_type not in SCAM_TYPES or pred.scam_type == "none":
+        text = pred.scam_type.lower()
+        pred.scam_type = next((t for t, words in _TYPE_KEYWORDS if any(w in text for w in words)), "other_scam")
+    return pred
+
+
 def contract_problems(pred: Prediction) -> list[str]:
     """Rule checks on a full label (used to audit training data)."""
     problems = []
