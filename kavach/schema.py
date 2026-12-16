@@ -1,0 +1,85 @@
+"""The model's input template and output contract.
+
+Training data, evaluation and the demo all go through this module, so the
+format the model is trained on is exactly the format it is tested and used on.
+"""
+import json
+import re
+from dataclasses import asdict, dataclass, field
+
+VERDICTS = ("scam", "suspicious", "spam", "safe")
+FLAGGED = {"scam", "suspicious"}  # verdicts that warn the user of danger
+SCAM_TYPES = (
+    "kyc_update", "otp_fraud", "upi_collect_request", "fake_job_task", "lottery_prize",
+    "electricity_bill", "courier_customs", "digital_arrest", "investment_trading", "loan_app",
+    "fake_customer_care", "refund_cashback", "impersonation_family", "other_scam", "none",
+)
+
+PROMPT_HEADER = "Analyze this message for scams."
+
+# Given to models that were NOT fine-tuned (base model, large hosted model)
+# so the comparison is fair: they are told the exact output contract.
+ZERO_SHOT_INSTRUCTIONS = f"""You screen SMS and WhatsApp messages received in India for scams.
+Reply with ONLY one minified JSON object, no other text:
+{{"verdict":"scam|suspicious|spam|safe","scam_type":"<type>","red_flags":["..."],"advice":"<one short sentence>"}}
+verdict: scam = tries to steal money, data or access; suspicious = warning signs but not clearly fraud;
+spam = unwanted but genuine promotion; safe = a normal genuine message.
+scam_type is one of: {", ".join(SCAM_TYPES)}. Use "none" and [] for spam and safe messages.
+<URL> and <PHONE_NUMBER> mean a link or phone number was hidden."""
+
+
+def build_prompt(message: str, channel: str = "SMS", sender: str = "unknown") -> str:
+    return f"{PROMPT_HEADER}\nChannel: {channel}\nSender: {sender}\nMessage: {message.strip()}"
+
+
+def extract_message(prompt: str) -> str:
+    return prompt.split("Message:", 1)[-1].strip()
+
+
+@dataclass
+class Prediction:
+    verdict: str
+    scam_type: str = ""
+    red_flags: list = field(default_factory=list)
+    advice: str = ""
+
+    @property
+    def flagged(self) -> bool:
+        return self.verdict in FLAGGED
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self), ensure_ascii=False, separators=(",", ":"))
+
+
+def parse_prediction(text: str) -> Prediction | None:
+    """Parse model output into a Prediction; None if it breaks the contract."""
+    match = re.search(r"\{.*\}", text or "", re.DOTALL)
+    if not match:
+        return None
+    try:
+        obj = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(obj, dict) or obj.get("verdict") not in VERDICTS:
+        return None
+    flags = obj.get("red_flags")
+    return Prediction(
+        verdict=obj["verdict"],
+        scam_type=str(obj.get("scam_type", "")),
+        red_flags=[str(f) for f in flags] if isinstance(flags, list) else [],
+        advice=str(obj.get("advice", "")),
+    )
+
+
+def contract_problems(pred: Prediction) -> list[str]:
+    """Rule checks on a full label (used to audit training data)."""
+    problems = []
+    if pred.scam_type not in SCAM_TYPES:
+        problems.append(f"unknown scam_type '{pred.scam_type}'")
+    if pred.verdict in ("safe", "spam") and (pred.scam_type != "none" or pred.red_flags):
+        problems.append(f"{pred.verdict} message with scam_type or red_flags")
+    if pred.verdict == "scam" and pred.scam_type == "none":
+        problems.append("scam with scam_type none")
+    if not pred.advice:
+        problems.append("empty advice")
+    return problems

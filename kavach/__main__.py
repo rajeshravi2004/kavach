@@ -1,0 +1,121 @@
+"""Command line: python -m kavach <command>
+
+Pipeline, in order (credits in brackets):
+  estimate                        price synthetic data, check model id        [free]
+  real-download                   fetch the real labelled SMS source          [free]
+  real-eval-sets                  build held-out real test + validation sets  [free]
+  generate --split synthetic_test --yes                                       [30]
+  generate --split synthetic_train --yes                                      [150]
+  real-label                      label real training rows (large model)      [<1]
+  build-train                     merge + de-duplicate + leak check           [free]
+  audit --set train_combined      quality report for any data file            [free]
+  upload                          upload the training file (raw, trainable)   [free]
+  train --yes                     one AutoScientist run                       [see app]
+  status                          recorded jobs and their live status         [free]
+  download                        fetch the trained LoRA adapter              [free]
+  evaluate --set test_real        base vs fine-tuned vs large hosted model    [<1 for hosted]
+  predict "message"               classify one message
+"""
+import argparse
+
+from . import real_data, synthetic, training, training_set
+from .api import State, get_client, to_json
+from .config import BASE_MODEL, SYNTHETIC_SPLITS, TEST_SETS
+from .dataset import audit
+from .predictors import SYSTEMS, make_predictor
+from .schema import build_prompt
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="kavach", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("estimate")
+    sub.add_parser("real-download")
+    sub.add_parser("real-eval-sets")
+    sub.add_parser("real-label")
+    sub.add_parser("build-train")
+    sub.add_parser("upload")
+    sub.add_parser("status")
+    sub.add_parser("download")
+
+    gen = sub.add_parser("generate")
+    gen.add_argument("--split", choices=SYNTHETIC_SPLITS, required=True)
+    gen.add_argument("--yes", action="store_true", help="confirm spending credits")
+
+    aud = sub.add_parser("audit")
+    aud.add_argument("--set", default="train_combined", help="file name in data/")
+    aud.add_argument("--samples", type=int, default=8)
+
+    trn = sub.add_parser("train")
+    trn.add_argument("--yes", action="store_true", help="confirm spending credits")
+
+    ev = sub.add_parser("evaluate")
+    ev.add_argument("--set", default="test_real", help=f"test file in data/ ({', '.join(TEST_SETS)}, sample)")
+    ev.add_argument("--systems", default=",".join(SYSTEMS), help=f"comma list of {SYSTEMS}")
+    ev.add_argument("--limit", type=int, help="only the first N rows")
+
+    pr = sub.add_parser("predict")
+    pr.add_argument("message")
+    pr.add_argument("--sender", default="unknown")
+    pr.add_argument("--channel", default="SMS", choices=["SMS", "WhatsApp"])
+    pr.add_argument("--system", default="finetuned", choices=SYSTEMS)
+    return parser
+
+
+def main() -> None:
+    args = _parser().parse_args()
+    state = State()
+    cmd = args.command
+
+    if cmd == "estimate":
+        synthetic.estimate(get_client(), BASE_MODEL)
+    elif cmd == "real-download":
+        real_data.download_source()
+    elif cmd == "real-eval-sets":
+        real_data.build_eval_sets()
+    elif cmd == "real-label":
+        real_data.label_train(get_client())
+    elif cmd == "generate":
+        synthetic.generate(get_client(), state, args.split, args.yes)
+    elif cmd == "build-train":
+        training_set.build()
+    elif cmd == "audit":
+        audit(args.set, args.samples, full_labels=args.set not in ("test_real", "val_real"))
+    elif cmd == "upload":
+        training_set.upload(get_client(), state)
+    elif cmd == "train":
+        training.train(get_client(), state, args.yes)
+    elif cmd == "status":
+        _status(state)
+    elif cmd == "download":
+        training.download(get_client(), state)
+    elif cmd == "evaluate":
+        from .evaluation import evaluate
+
+        systems = args.systems.split(",")
+        evaluate(systems, args.set, get_client() if "hosted" in systems else None, args.limit)
+    elif cmd == "predict":
+        predict = make_predictor(args.system, get_client() if args.system == "hosted" else None)
+        print(predict([build_prompt(args.message, args.channel, args.sender)])[0])
+
+
+def _status(state: State) -> None:
+    recorded = state.all()
+    print(to_json(recorded) if recorded else "No jobs recorded yet.")
+    if not recorded:
+        return
+    client = get_client()
+    for key, value in recorded.items():
+        if key.startswith("dataset.") and value.get("id"):
+            record = client.datasets.get(value["id"])
+            print(f"{key}: {record.status}, {record.row_count} rows")
+    if run_id := state.get("run").get("id"):
+        run = client.autoscientist.get(run_id)
+        print(f"run: {run.status}, iteration {run.iterations_completed}/{run.max_iterations}, "
+              f"best win rate {run.best_win_rate}")
+
+
+if __name__ == "__main__":
+    main()
