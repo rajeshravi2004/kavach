@@ -1,0 +1,27 @@
+{
+  "system": "finetuned",
+  "test_set": "synthetic_test",
+  "n": 250,
+  "valid_json": 0.98,
+  "strict_json": 0.784,
+  "verdict_accuracy": 0.648,
+  "scam_caught": 0.9636363636363636,
+  "false_alarms": 0.5125,
+  "balanced_accuracy": 0.7255681818181818,
+  "spam_flagged": 0.325,
+  "type_accuracy": 0.39090909090909093,
+  "seconds_per_msg": 1.2438276391999972,
+  "counts": {
+    "valid": 245,
+    "strict": 196,
+    "correct": 162,
+    "scams": 110,
+    "caught": 106,
+    "safes": 80,
+    "alarms": 41,
+    "spams": 40,
+    "spam_flagged": 13,
+    "typed": 110,
+    "type_hits": 43
+  }
+}

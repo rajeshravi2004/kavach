@@ -17,6 +17,7 @@ Pipeline, in order (credits in brackets):
   download                        fetch the trained LoRA adapter              [free]
   evaluate --set test_real        base vs fine-tuned vs large hosted model    [<1 for hosted]
   report --set test_real          combined results table from saved scores    [free]
+  rescore --set test_real         recompute scores from saved predictions     [free]
   predict "message"               classify one message
   publish --target hf|kaggle --yes [--public]   upload data + model (private by default)
 """
@@ -65,6 +66,8 @@ def _parser() -> argparse.ArgumentParser:
 
     rep = sub.add_parser("report")
     rep.add_argument("--set", default="test_real")
+    res = sub.add_parser("rescore")
+    res.add_argument("--set", default="test_real")
 
     pr = sub.add_parser("predict")
     pr.add_argument("message")
@@ -122,6 +125,10 @@ def main() -> None:
         from .evaluation import report
 
         report(args.set)
+    elif cmd == "rescore":
+        from .evaluation import rescore
+
+        rescore(args.set)
     elif cmd == "predict":
         predict = make_predictor(args.system, get_client() if args.system == "hosted" else None)
         print(predict([build_prompt(args.message, args.channel, args.sender)])[0])
@@ -137,9 +144,9 @@ def _status(state: State) -> None:
         if key.startswith("dataset.") and value.get("id"):
             record = client.datasets.get(value["id"])
             print(f"{key}: {record.status}, {record.row_count} rows")
-    if run_id := state.get("run").get("id"):
-        run = client.autoscientist.get(run_id)
-        print(f"run: {run.status}, iteration {run.iterations_completed}/{run.max_iterations}, "
+    for key in [k for k in recorded if k.startswith("run.")]:
+        run = client.autoscientist.get(recorded[key]["id"])
+        print(f"{key}: {run.status}, iteration {run.iterations_completed}/{run.max_iterations}, "
               f"best win rate {run.best_win_rate}")
 
 

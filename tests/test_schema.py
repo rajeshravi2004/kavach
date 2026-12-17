@@ -34,6 +34,12 @@ class ParsePrediction(unittest.TestCase):
         self.assertIsNone(parse_prediction('{"verdict": "maybe"}'))
         self.assertIsNone(parse_prediction('{"verdict": "scam",'))
 
+    def test_repair_adds_only_a_missing_final_brace(self):
+        cut = VALID.rstrip()[:-1] + "\n"
+        self.assertIsNone(parse_prediction(cut))
+        self.assertEqual(parse_prediction(cut, repair=True), parse_prediction(VALID))
+        self.assertIsNone(parse_prediction('{"verdict":"scam","red_flags":["a",', repair=True))
+
     def test_non_list_red_flags_become_empty(self):
         pred = parse_prediction('{"verdict":"safe","scam_type":"none","red_flags":"none","advice":"ok"}')
         self.assertEqual(pred.red_flags, [])

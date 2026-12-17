@@ -77,8 +77,18 @@ REAL_SETS = {
 # Smallest model in the live `autoscientist.list_models()` list (checked 2026-12-16):
 # cheapest to train and small enough to run offline on a laptop GPU in 4-bit.
 BASE_MODEL = "Qwen/Qwen3.5-2B"
-MAX_ITERATIONS = 2
+MAX_ITERATIONS = 1  # we set the hyperparameters ourselves, so one iteration is enough
 TARGET_WIN_RATE = 0.75
+
+# Training runs, by version. v1 used AutoScientist's derived defaults (1 epoch at
+# learning rate 1e-5): 21 steps, loss still falling at 2.0, and the adapter did not
+# learn the JSON format. v2 uses standard LoRA settings for a ~4k-row SFT set.
+RUN_VERSION = "v2"
+TRAIN_HYPERPARAMS = {
+    "v1": None,  # AutoScientist defaults
+    # Max batch size for Qwen3.5-2B LoRA is 8 (API limit): ~490 steps per epoch.
+    "v2": {"n_epochs": 2, "learning_rate": 1e-4, "batch_size": 8, "lora_r": 16, "lora_alpha": 32},
+}
 
 # Large hosted model. It writes scam_type / red_flags / advice for real training
 # messages (the verdict always stays the human label), and it is the "big model"

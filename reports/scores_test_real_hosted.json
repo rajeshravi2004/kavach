@@ -3,6 +3,7 @@
   "test_set": "test_real",
   "n": 1000,
   "valid_json": 0.999,
+  "strict_json": 0.999,
   "verdict_accuracy": 0.783,
   "scam_caught": 0.888,
   "false_alarms": 0.1025,
@@ -12,6 +13,7 @@
   "seconds_per_msg": 4.129472890899999,
   "counts": {
     "valid": 999,
+    "strict": 999,
     "correct": 783,
     "scams": 500,
     "caught": 444,

@@ -64,11 +64,14 @@ def _local(adapter_dir, instructions: str | None) -> Predictor:
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    model = _load_base_model(_load_options(device))
+    # The adapter was trained on the full image+text model, whose layers sit under
+    # model.language_model.*; load that same class so every adapter weight finds its layer.
+    model = _load_base_model(_load_options(device), multimodal=adapter_dir is not None)
     if adapter_dir:
         from peft import PeftModel
 
         model = PeftModel.from_pretrained(model, str(adapter_dir))
+        _check_adapter_loaded(model)
     model.eval()
 
     def to_text(prompt: str) -> str:
@@ -99,15 +102,25 @@ def _local(adapter_dir, instructions: str | None) -> Predictor:
     return predict
 
 
-def _load_base_model(options: dict):
-    """Qwen3.5 checkpoints are image+text models; we only feed text.
-    Use the text-only class when transformers offers one, else the full model."""
+def _load_base_model(options: dict, multimodal: bool = False):
+    """Qwen3.5 checkpoints are image+text models; we only feed text. The text-only
+    class is lighter, but a fine-tuned adapter needs the class it was trained on."""
     from transformers import AutoModelForCausalLM, AutoModelForImageTextToText
 
+    if multimodal:
+        return AutoModelForImageTextToText.from_pretrained(BASE_MODEL, **options)
     try:
         return AutoModelForCausalLM.from_pretrained(BASE_MODEL, **options)
     except ValueError:
         return AutoModelForImageTextToText.from_pretrained(BASE_MODEL, **options)
+
+
+def _check_adapter_loaded(model) -> None:
+    """PEFT only warns when adapter keys do not match the model's layers, leaving the
+    LoRA weights at zero. Fail loudly instead of silently evaluating the base model."""
+    lora_b = [p for name, p in model.named_parameters() if "lora_B" in name]
+    if not lora_b or all(float(p.abs().sum()) == 0 for p in lora_b):
+        raise SystemExit("Adapter weights did not load onto the model (layer names do not match).")
 
 
 def _load_options(device: str) -> dict:

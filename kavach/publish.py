@@ -99,6 +99,25 @@ Sender: unknown
 Message: <message text>
 ```
 
+## Usage
+The adapter was trained on the full image+text Qwen3.5 class, so load that class
+(the text-only class leaves the adapter unapplied, with only a warning):
+
+```python
+from transformers import AutoModelForImageTextToText, AutoTokenizer
+from peft import PeftModel
+
+tokenizer = AutoTokenizer.from_pretrained("{BASE_MODEL}")
+base = AutoModelForImageTextToText.from_pretrained("{BASE_MODEL}", torch_dtype="auto", device_map="auto")
+model = PeftModel.from_pretrained(base, "{HF_MODEL_REPO}")
+prompt = "Analyze this message for scams.\\nChannel: SMS\\nSender: unknown\\nMessage: Your KYC is expired, update now <URL>"
+text = tokenizer.apply_chat_template([{{"role": "user", "content": prompt}}], tokenize=False,
+                                     add_generation_prompt=True, enable_thinking=False)
+inputs = tokenizer(text, return_tensors="pt").to(model.device)
+out = model.generate(**inputs, max_new_tokens=160, do_sample=False)
+print(tokenizer.decode(out[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True))
+```
+
 ## Results
 {_results_markdown()}
 

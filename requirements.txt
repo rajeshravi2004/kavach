@@ -1,2 +1,3 @@
 # Platform steps: estimate, generate, audit, train, download, hosted evaluation
 adaption==0.21.0
+zstandard>=0.23  # unpack AutoScientist checkpoints

@@ -51,15 +51,14 @@ class Prediction:
         return json.dumps(asdict(self), ensure_ascii=False, separators=(",", ":"))
 
 
-def parse_prediction(text: str) -> Prediction | None:
-    """Parse model output into a Prediction; None if it breaks the contract."""
-    match = re.search(r"\{.*\}", text or "", re.DOTALL)
-    if not match:
-        return None
-    try:
-        obj = json.loads(match.group(0))
-    except json.JSONDecodeError:
-        return None
+def parse_prediction(text: str, repair: bool = False) -> Prediction | None:
+    """Parse model output into a Prediction; None if it breaks the contract.
+
+    repair=True also accepts an answer that is complete except for the final
+    closing brace (small models sometimes stop one token early). Evaluation
+    applies it to every system alike and reports the strict rate separately.
+    """
+    obj = _json_object(text or "", repair)
     if not isinstance(obj, dict) or obj.get("verdict") not in VERDICTS:
         return None
     flags = obj.get("red_flags")
@@ -69,6 +68,22 @@ def parse_prediction(text: str) -> Prediction | None:
         red_flags=[str(f) for f in flags] if isinstance(flags, list) else [],
         advice=str(obj.get("advice", "")),
     )
+
+
+def _json_object(text: str, repair: bool):
+    candidates = []
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if match:
+        candidates.append(match.group(0))
+    start = text.find("{")
+    if repair and start >= 0:
+        candidates.append(text[start:].rstrip() + "}")
+    for candidate in candidates:
+        try:
+            return json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+    return None
 
 
 # Generated data sometimes names scam types in free text ("lottery scam",
