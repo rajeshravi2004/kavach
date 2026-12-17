@@ -136,3 +136,11 @@ tests/                      offline unit tests (python -m unittest discover test
 - **Genuine OTP and bank alerts can be flagged.** For example, a real "Your OTP for SBI YONO is ..." message was marked `otp_fraud`. Few such messages exist in public data.
 - **Details are looser than the verdict.** `red_flags` sometimes lists more than 4 items, and `scam_type` is right far less often than the verdict.
 - **The model is an aid, not a guarantee.** A `safe` verdict does not make it safe to act on a message.
+
+## Links
+- Model: https://huggingface.co/rajehsravi332/kavach-qwen3.5-2b-lora
+- Dataset: https://huggingface.co/datasets/rajehsravi332/kavach-india-scam-sms (also on Kaggle: https://www.kaggle.com/datasets/uiux18/kavach-india-scam-sms)
+- Kaggle notebook: https://www.kaggle.com/code/uiux18/kavach-evaluate-scam-sms-model
+
+## Licence
+Code: Apache-2.0 ([LICENSE](LICENSE)). Data: CC BY 4.0, following its sources; please credit them.

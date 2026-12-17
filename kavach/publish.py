@@ -16,6 +16,7 @@ HF_DATASET_REPO = f"{HF_USER}/kavach-india-scam-sms"
 HF_MODEL_REPO = f"{HF_USER}/kavach-qwen3.5-2b-lora"
 KAGGLE_USER = "uiux18"
 KAGGLE_DATASET_SLUG = "kavach-india-scam-sms"
+KAGGLE_NOTEBOOK_SLUG = "kavach-evaluate-scam-sms-model"
 GITHUB_URL = "https://github.com/rajeshravi2004/kavach"
 
 DATA_FILES = [TRAIN_FILE, *TEST_SETS]
@@ -57,10 +58,10 @@ Training and evaluation data for [Kavach]({GITHUB_URL}), a small offline model t
 
 | File | Rows | Content |
 |---|---|---|
-| `{TRAIN_FILE}.jsonl` | train | Real human-labelled SMS plus synthetic Indian code-mixed messages, de-duplicated, with no message shared with any test file |
+| `{TRAIN_FILE}.jsonl` | 3,929 | 2,487 real human-labelled SMS plus 1,442 synthetic Indian code-mixed messages, de-duplicated, with no message shared with any test file |
 | `test_real.jsonl` | 1,000 | Held-out real SMS: 500 scam, 400 genuine, 100 spam. Only the human verdict is given. |
 | `val_real.jsonl` | 400 | Held-out real SMS for validation |
-| `synthetic_test.jsonl` | 300 | Held-out synthetic messages in English, Hinglish, Tanglish, Hindi and Tamil |
+| `synthetic_test.jsonl` | 250 | Held-out synthetic messages in English, Hinglish, Tanglish, Hindi and Tamil |
 
 Each row has `prompt` (a fixed template around the message), `completion` (JSON: `verdict`, `scam_type`, `red_flags`, `advice`) and `source`.
 - Verdicts on real messages are the original human labels.
@@ -186,3 +187,27 @@ def kaggle_dataset(public: bool) -> None:
         args.append("--public")
     _kaggle(*args)
     print(f"Kaggle dataset: https://www.kaggle.com/datasets/{KAGGLE_USER}/{KAGGLE_DATASET_SLUG}")
+
+
+def kaggle_notebook(public: bool) -> None:
+    """Push notebooks/kavach_eval.ipynb; Kaggle runs it on a GPU and shows the output."""
+    folder = STAGING / "notebook"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    shutil.copy(ROOT / "notebooks" / "kavach_eval.ipynb", folder / "kavach_eval.ipynb")
+    meta = {
+        "id": f"{KAGGLE_USER}/{KAGGLE_NOTEBOOK_SLUG}",
+        "title": "Kavach: evaluate scam-SMS model",
+        "code_file": "kavach_eval.ipynb",
+        "language": "python",
+        "kernel_type": "notebook",
+        "is_private": not public,
+        "enable_gpu": True,
+        "enable_internet": True,
+        "dataset_sources": [f"{KAGGLE_USER}/{KAGGLE_DATASET_SLUG}"],
+        "competition_sources": [],
+        "kernel_sources": [],
+    }
+    (folder / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    _kaggle("kernels", "push", "-p", str(folder))
+    print(f"Kaggle notebook: https://www.kaggle.com/code/{KAGGLE_USER}/{KAGGLE_NOTEBOOK_SLUG}")

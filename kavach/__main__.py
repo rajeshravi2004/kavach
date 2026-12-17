@@ -19,7 +19,7 @@ Pipeline, in order (credits in brackets):
   report --set test_real          combined results table from saved scores    [free]
   rescore --set test_real         recompute scores from saved predictions     [free]
   predict "message"               classify one message
-  publish --target hf|kaggle --yes [--public]   upload data + model (private by default)
+  publish --target hf|kaggle|kaggle-notebook --yes [--public]   upload data + model (private by default)
 """
 import argparse
 
@@ -75,7 +75,7 @@ def _parser() -> argparse.ArgumentParser:
     pr.add_argument("--channel", default="SMS", choices=["SMS", "WhatsApp"])
     pr.add_argument("--system", default="finetuned", choices=SYSTEMS)
     pub = sub.add_parser("publish")
-    pub.add_argument("--target", choices=["hf", "kaggle"], required=True)
+    pub.add_argument("--target", choices=["hf", "kaggle", "kaggle-notebook"], required=True)
     pub.add_argument("--yes", action="store_true", help="confirm uploading")
     pub.add_argument("--public", action="store_true", help="make it public (default: private)")
     return parser
@@ -120,7 +120,9 @@ def main() -> None:
 
         if not args.yes:
             raise SystemExit("publish uploads files to your account. Re-run with --yes.")
-        (publish.hugging_face if args.target == "hf" else publish.kaggle_dataset)(args.public)
+        targets = {"hf": publish.hugging_face, "kaggle": publish.kaggle_dataset,
+                   "kaggle-notebook": publish.kaggle_notebook}
+        targets[args.target](args.public)
     elif cmd == "report":
         from .evaluation import report
 
