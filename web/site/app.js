@@ -1,82 +1,75 @@
-import { findFlags, parseAnswer } from "./parse.js";
+import { judge, makeChecker } from "./checker.js";
+import { parseAnswer } from "./parse.js";
 
 const $ = (id) => document.getElementById(id);
-const VERDICTS = { scam: "Scam", suspicious: "Suspicious", spam: "Just advertising", safe: "Safe" };
-// For readers who do not know the language; written for this page, not by the model.
-const ENGLISH = {
-  Hinglish0: "Your electricity will be cut at 9:30 tonight because last month's bill was not updated. Call the electricity officer at once.",
-  Tanglish0: "Earn 3,000 to 8,000 a day from home! Just watch YouTube videos. Registration fee only 499. Join now through this link.",
-  Hindi0: "Congratulations! Your number was chosen in the KBC lucky draw. You have won 25 lakh rupees. Pay 8,500 rupees tax into this account to receive it.",
-  Tamil0: "Your bank account has been blocked. To reactivate it, enter your OTP at this link at once.",
-  Hinglish1: "Hi Mummy, my phone is broken, this is my new number. I need 15,000 urgently, send it to this UPI, I'll return it by evening.",
-  Tanglish1: "Ma, I'm on the bus, I'll be home by 7. Shall I buy milk on the way?",
+const SAYS = {
+  scam: ["This looks like a scam", "Do not reply, click, call or pay. Block the sender and delete the message."],
+  suspicious: ["Be careful with this one", "It has some signs of a scam. Check with the company or the person yourself, on a number or app you already trust."],
+  spam: ["This looks like advertising", "Probably a real promotion, not a trick to steal from you. If you want the offer, open the company's own app."],
+  safe: ["No signs of a scam", "It reads like an ordinary message. Still, never share an OTP or PIN, and never pay someone you cannot check."],
+  short: ["That is too short to judge", "Paste the whole message, with any link or phone number in it."],
 };
+const KAVACH = { scam: "a scam", suspicious: "suspicious", spam: "just advertising", safe: "safe" };
+const COMMON = new Set("a an and are as at be by call can customer dear do for from has have hi i if in is it me my no not of ok on or our please sir so that the this to us was we will with you your and am aap aapka aapke hai ho ka ke ki ko main me mein par se indha unga ungal இந்த உங்கள் ஒரு आपका आपके है हो का के की को में से पर".split(" "));
 
-const seen = {};
-const examples = (await (await fetch("examples.json")).json()).map((e) => {
-  seen[e.language] = (seen[e.language] ?? -1) + 1;
-  return { ...e, ...parseAnswer(e.raw), english: ENGLISH[e.language + seen[e.language]], guess: null };
-});
-// Mix scams and genuine messages, so the order gives nothing away.
-const ORDER = [0, 9, 3, 1, 8, 5, 11, 4, 7, 6, 10, 2];
-const messages = ORDER.map((i) => examples[i]);
-let current = 0;
+const examples = (await (await fetch("examples.json")).json()).map((e) => ({ ...e, ...parseAnswer(e.raw) }));
+const ORDER = [0, 9, 3, 8, 1, 5, 11, 4];
+let loading = null;
+const checker = () => loading ??= fetch("checker.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(makeChecker).catch((e) => { loading = null; throw e; });
 
-const danger = (verdict) => verdict === "scam" || verdict === "suspicious";
-const modelRight = (m) => danger(m.verdict) === danger(m.truth);
-const guessRight = (m) => (m.guess === "scam") === danger(m.truth);
-
-function drawList() {
-  $("list").replaceChildren(...messages.map((m, i) => {
-    const li = document.createElement("li"), b = document.createElement("button"), snip = document.createElement("span"), mark = document.createElement("span");
-    b.type = "button"; snip.className = "snip"; mark.className = "mark";
-    snip.textContent = `${m.sender}: ${m.message}`;
-    mark.textContent = m.guess ? VERDICTS[m.verdict] : "";
-    if (i === current) b.setAttribute("aria-current", "true");
-    b.onclick = () => show(i);
-    b.append(snip, mark); li.append(b); return li;
+function drawBubble(message, words) {
+  const loud = new Set(words.filter((w) => !COMMON.has(w)));
+  $("bubble").replaceChildren(...message.split(/(\p{L}[\p{L}\u0900-\u0dff]*)/gu).map((part, i) => {
+    if (i % 2 === 0 || !loud.has(part.toLowerCase())) return part;
+    const mark = document.createElement("mark"); mark.textContent = part; return mark;
   }));
 }
 
-function drawMessage(m) {
-  const spans = m.guess ? findFlags(m.message, m.flags) : [];
-  const parts = []; let at = 0;
-  for (const [start, end] of spans) {
-    const mark = document.createElement("mark"); mark.textContent = m.message.slice(start, end);
-    parts.push(m.message.slice(at, start), mark); at = end;
+async function check(example = null) {
+  const message = $("message").value.trim();
+  if (!message) { $("message").focus(); $("hint").textContent = "Type or paste a message first."; return; }
+  $("go").disabled = true; $("go").textContent = "Reading it…";
+  try {
+    const result = judge(message, await checker());
+    const verdict = result.known < 8 || message.length < 12 ? "short" : result.verdict;
+    $("verdict").textContent = SAYS[verdict][0];
+    $("advice").textContent = SAYS[verdict][1];
+    const signs = verdict === "short" ? [] : result.signs.slice(0, 4);
+    $("signs").replaceChildren(...signs.map((s) => { const li = document.createElement("li"); li.textContent = s; return li; }));
+    $("why").hidden = !signs.length;
+    $("big").hidden = !example?.verdict;
+    if (example?.verdict) $("big").textContent = `The full Kavach model, with 2 billion parameters, called this one ${KAVACH[example.verdict]}. That answer was recorded.`;
+    drawBubble(message, verdict === "short" ? [] : result.words);
+    document.body.dataset.verdict = verdict === "short" ? "waiting" : verdict;
+    $("form").hidden = true; $("result").hidden = false;
+    $("answer").focus({ preventScroll: true });
+    $("title").scrollIntoView({ block: "nearest" });
+  } catch {
+    $("hint").textContent = "The checker did not load. Check your internet connection and press the button again.";
   }
-  $("bubble").replaceChildren(...parts, m.message.slice(at));
+  $("go").disabled = false; $("go").textContent = "Check this message";
 }
 
-function show(i) {
-  current = i;
-  const m = messages[i];
-  $("sender").textContent = m.sender;
-  $("channel").textContent = `${m.channel}, in ${m.language}`;
-  $("english").hidden = !m.english;
-  $("english").textContent = m.english ? `In English: ${m.english}` : "";
-  $("ask").hidden = Boolean(m.guess); $("answer").hidden = !m.guess;
-  document.body.dataset.verdict = m.guess ? m.verdict : "waiting";
-  drawMessage(m); drawList();
-  if (m.guess) {
-    $("verdict").textContent = VERDICTS[m.verdict];
-    $("advice").textContent = m.advice ?? "";
-    $("flags").textContent = m.flags.length ? `Warning signs it listed: ${m.flags.join(", ")}.` : "";
-    const really = { scam: "a scam", safe: "genuine", spam: "a genuine advertisement" }[m.truth];
-    const outcome = modelRight(m)
-      ? guessRight(m) ? "You and Kavach were both right." : "Kavach was right; you were not."
-      : guessRight(m) ? "You were right; Kavach was wrong." : "You and Kavach were both wrong.";
-    $("truth").textContent = `This message is ${really}. ${outcome}${m.repeated ? " (Kavach also repeated itself over and over; only its first answer is shown.)" : ""}`;
-  }
-  const done = messages.filter((x) => x.guess);
-  $("next").textContent = done.length === messages.length ? "Start again" : "Next message";
-  $("tally").textContent = done.length ? `So far, out of ${done.length}: you ${done.filter(guessRight).length}, Kavach ${done.filter(modelRight).length}.` : "";
+function edit(clear) {
+  if (clear) $("message").value = "";
+  document.body.dataset.verdict = "waiting";
+  $("form").hidden = false; $("result").hidden = true; $("hint").textContent = HINT;
+  for (const b of $("list").querySelectorAll("button")) b.removeAttribute("aria-current");
+  $("message").focus();
 }
 
-for (const b of document.querySelectorAll("[data-guess]")) b.onclick = () => { messages[current].guess = b.dataset.guess; show(current); $("answer").focus({ preventScroll: true }); };
-$("next").onclick = () => {
-  if (messages.every((m) => m.guess)) messages.forEach((m) => { m.guess = null; });
-  for (let k = 1; k <= messages.length; k++) { const i = (current + k) % messages.length; if (!messages[i].guess) { show(i); break; } }
-  $("title").scrollIntoView({ block: "nearest" });
-};
-show(0);
+const HINT = $("hint").textContent;
+$("form").onsubmit = (event) => { event.preventDefault(); check(); };
+$("message").onkeydown = (event) => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing && matchMedia("(pointer: fine)").matches) { event.preventDefault(); check(); } };
+$("message").onfocus = () => checker().catch(() => {});
+$("again").onclick = () => edit(true);
+$("change").onclick = () => edit(false);
+$("list").append(...ORDER.map((i) => {
+  const li = document.createElement("li"), b = document.createElement("button");
+  b.type = "button"; b.textContent = examples[i].message; b.title = examples[i].message;
+  b.onclick = () => {
+    for (const other of $("list").querySelectorAll("button")) other.removeAttribute("aria-current");
+    b.setAttribute("aria-current", "true"); $("message").value = examples[i].message; check(examples[i]);
+  };
+  li.append(b); return li;
+}));

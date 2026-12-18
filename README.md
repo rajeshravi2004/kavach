@@ -4,7 +4,14 @@ Kavach (कवच, "armour") is a **2B-parameter model, fine-tuned with Adaption
 - It works with English, Hinglish, Tanglish, Hindi and Tamil.
 - It is small enough to run **offline on a laptop**, so messages never leave the device.
 
-**See it: [kavach-seven-lemon.vercel.app](https://kavach-seven-lemon.vercel.app)**. Guess which of twelve messages are scams, then compare with answers recorded from the real model, mistakes included ([web/](web/)).
+**Try it: [kavach-seven-lemon.vercel.app](https://kavach-seven-lemon.vercel.app)**. Type or paste a message and the page tells you whether it looks like a scam, and why. The 2B model is too big for a web page, so the page uses its own very small checker (670 KB), which runs in your browser and sends your message nowhere ([web/](web/)).
+
+| Same held-out messages | Scams warned about | Genuine messages wrongly warned about |
+|---|---|---|
+| Page checker, 1,000 real messages | 89% | 5% |
+| Page checker, 250 synthetic code-mixed messages | 99% | 29% |
+
+The checker is a logistic regression over words and letter groups ([web/train_checker.py](web/train_checker.py)), trained on Kavach's training set plus about 240 everyday Indian alerts and chats written for it ([web/everyday.py](web/everyday.py)). Unlike Kavach, it does not name the kind of scam or write its own advice; the warning signs on the page are fixed patterns.
 
 ```
 Input:  Analyze this message for scams.
