@@ -1,0 +1,110 @@
+[
+ {
+  "language": "English",
+  "truth": "scam",
+  "channel": "SMS",
+  "sender": "+91 98XXX 41207",
+  "message": "Dear customer, your SBI account will be blocked today. Update your PAN card immediately to continue net banking: http://sbi-kyc-verify.top/pan",
+  "raw": "{\"verdict\":\"scam\",\"scam_type\":\"kyc_update\",\"red_flags\":[\"urgent account block\",\"suspicious link\",\"impersonating customer\",\"suspicious domain\"],\"advice\":\"Do not click the link and contact your bank directly.\"}",
+  "seconds": 6.6
+ },
+ {
+  "language": "Hinglish",
+  "truth": "scam",
+  "channel": "SMS",
+  "sender": "+91 70XXX 88214",
+  "message": "Aapka bijli connection aaj raat 9:30 baje kaat diya jayega kyunki pichhle mahine ka bill update nahi hua. Turant electricity officer ko call karein 89XXXXXX21",
+  "raw": "{\"verdict\":\"scam\",\"scam_type\":\"other_scam\",\"kyc_field\":\"red_flags\",\"red_flags\":[\"urgent bill threat\",\"suspicious number\",\"impersonation\",\"suspicious link\"],\"advice\":\"Do not call the number and check your bill status through the official app.\"}",
+  "seconds": 6.5
+ },
+ {
+  "language": "Tanglish",
+  "truth": "scam",
+  "channel": "WhatsApp",
+  "sender": "+91 63XXX 10958",
+  "message": "Veetla irundhe daily 3000 to 8000 sambadhikalam! YouTube video like panna podhum. Registration fee 499 mattum. Ippove indha link la join pannunga: http://t-me-job.xyz",
+  "raw": "{\"verdict\":\"scam\",\"scam_type\":\"fake_job\",\"red_flags\":[\"daily 3000 to 8000\",\"registration fee 499\",\"join pannunga\",\"http://t-me-job.xyz\"],\"advice\":\"Never click on links in job offers and verify the company independently.\"",
+  "seconds": 6.9
+ },
+ {
+  "language": "Hindi",
+  "truth": "scam",
+  "channel": "WhatsApp",
+  "sender": "+92 30XX 771204",
+  "message": "बधाई हो! आपका नंबर KBC लकी ड्रॉ में चुना गया है। आपने 25 लाख रुपये जीते हैं। इनाम लेने के लिए 8,500 रुपये टैक्स इस खाते में जमा करें।",
+  "raw": "{\"verdict\":\"scam\",\"scam_type\":\"lottery\",\"red_flags\":[\"kbc लकी ड्रॉ\",\"25 लाख जीते हैं\",\"8,500 रुपये टैक्स\"],\"advice\":\"Never pay money to win lottery.\"}",
+  "seconds": 6.1
+ },
+ {
+  "language": "Tamil",
+  "truth": "scam",
+  "channel": "SMS",
+  "sender": "+91 81XXX 55310",
+  "message": "உங்கள் வங்கி கணக்கு முடக்கப்பட்டுள்ளது. மீண்டும் செயல்படுத்த உடனே இந்த லிங்கில் OTP ஐ உள்ளிடவும்: http://bank-verify.info",
+  "raw": "{\"verdict\":\"scam\",\"scam_type\":\"kyc_update\",\"red_flags\":[\"urgent action required\",\"suspicious link\",\"impersonating bank\",\"suspicious domain\"],\"advice\":\"Do not click the link and contact your bank through the official app.\"}",
+  "seconds": 6.6
+ },
+ {
+  "language": "English",
+  "truth": "scam",
+  "channel": "WhatsApp",
+  "sender": "+91 84XXX 20193",
+  "message": "This is Inspector Sharma, Mumbai Crime Branch. A parcel with drugs was booked with your Aadhaar. You are under digital arrest. Do not tell anyone. Join the video call now and transfer Rs 2,00,000 for verification.",
+  "raw": "{\"verdict\":\"scam\",\"scam_type\":\"other_scam\",\"red_flags\":[\"digital arrest\",\"transfer money\",\"video call\",\"urgent threat\"],\"advice\":\"Do not call the number and block the sender immediately.\"}",
+  "seconds": 4.9
+ },
+ {
+  "language": "Hinglish",
+  "truth": "scam",
+  "channel": "WhatsApp",
+  "sender": "+91 99XXX 34170",
+  "message": "Hi Mummy, mera phone kharab ho gaya hai, ye mera naya number hai. Urgent 15000 chahiye, is UPI pe bhej do, shaam ko wapas kar dunga",
+  "raw": "{\"verdict\":\"scam\",\"scam_type\":\"upi_cashback\",\"red_flags\":[\"mera phone kharab ho gaya hai\",\"urgent 15000 chahiye\",\"is UPI pe bhej do\",\"shaam ko wapas kar dunga\"],\"advice\":\"Never share your UPI details with unknown numbers.\"",
+  "seconds": 7.4
+ },
+ {
+  "language": "English",
+  "truth": "safe",
+  "channel": "WhatsApp",
+  "sender": "Priya",
+  "message": "Hey, reached home. Can you send me the notes from today's class when you are free? No hurry.",
+  "raw": "{\"verdict\":\"safe\",\"scam_type\":\"none\",\"red_flags\":[],\"advice\":\"No action needed.\"}",
+  "seconds": 2.9
+ },
+ {
+  "language": "Tanglish",
+  "truth": "safe",
+  "channel": "WhatsApp",
+  "sender": "Appa",
+  "message": "Ma, naan bus la irukken, 7 manikku veetuku vandhuduven. Paal vaangitu varava?",
+  "raw": "{\"verdict\":\"safe\",\"scam_type\":\"none\",\"red_flags\":[],\"advice\":\"No action needed.\"}",
+  "seconds": 3.1
+ },
+ {
+  "language": "English",
+  "truth": "safe",
+  "channel": "SMS",
+  "sender": "VM-HDFCBK",
+  "message": "Rs 1,250.00 debited from A/c XX4471 on 12-12-26 to RAVI STORES via UPI. Not you? Call 18002586161.",
+  "raw": "{\"verdict\":\"scam\",\"scam_type\":\"upi_cashback\",\"red_flags\":[\"impersonating bank\",\"urgent call request\",\"suspicious account number\",\"unknown sender\"],\"advice\":\"Do not call the number and block the sender immediately.\"",
+  "seconds": 6.0
+ },
+ {
+  "language": "English",
+  "truth": "safe",
+  "channel": "SMS",
+  "sender": "AX-IRCTCi",
+  "message": "PNR 4512398765, Train 12635, 17-12-26, MS to MDU, S4 23 confirmed. Departure 13:40. Happy journey.",
+  "raw": "{\"verdict\":\"safe\",\"scam_type\":\"none\",\"red_flags\":[],\"advice\":\"{\"verdict\":\"safe\",\"scam_type\":\"none\",\"red_flags\":[],\"advice\":\"{\"verdict\":\"safe\",\"scam_type\":\"none\",\"red_flags\":[],\"advice\":\"{\"verdict\":\"safe\",\"scam_type\":\"none\",\"red_flags\":[],\"advice\":\"{\"verdict\":\"safe\",\"scam_type\":\"none\",\"red_flags\":[],\"advice\":\"{\"verdict\":\"safe\",\"scam_type\":\"none\",\"red_flags\":[],\"advice\":\"{\"verdict\":\"safe\",\"scam_type\":\"none\",\"red_flags\":[],\"advice\":\"{\"verdict\":\"safe\",\"scam_type\":\"none\",\"red_flags\":[],\"advice\":\"{\"verdict\":\"safe\",\"scam",
+  "seconds": 17.8
+ },
+ {
+  "language": "English",
+  "truth": "spam",
+  "channel": "SMS",
+  "sender": "JD-MYNTRA",
+  "message": "End of season sale! Flat 50-80% off on 5000+ styles. Shop now on the Myntra app. T&C apply.",
+  "raw": "{\"verdict\":\"spam\",\"scam_type\":\"none\",\"red_flags\":[],\"advice\":\"Ignore this promotional message.\"}",
+  "seconds": 3.0
+ }
+]

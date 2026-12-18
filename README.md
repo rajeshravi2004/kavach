@@ -4,6 +4,8 @@ Kavach (कवच, "armour") is a **2B-parameter model, fine-tuned with Adaption
 - It works with English, Hinglish, Tanglish, Hindi and Tamil.
 - It is small enough to run **offline on a laptop**, so messages never leave the device.
 
+**See it: [kavach-seven-lemon.vercel.app](https://kavach-seven-lemon.vercel.app)**. Guess which of twelve messages are scams, then compare with answers recorded from the real model, mistakes included ([web/](web/)).
+
 ```
 Input:  Analyze this message for scams.
         Channel: SMS

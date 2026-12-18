@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kavach: can you spot the scam?</title>
+<meta name="description" content="Twelve messages of the kind people in India receive. Decide which are scams, then see what Kavach, a small 2-billion-parameter model, said.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%2327286b' d='M16 2 4 7v8c0 8 5 13 12 15 7-2 12-7 12-15V7z'/></svg>">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-verdict="waiting">
+<header class="top">
+  <a class="brand" href="#check"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 8 5 13 12 15 7-2 12-7 12-15V7z"/></svg>Kavach <span lang="hi">कवच</span></a>
+  <nav><a href="#results">How good is it?</a><a href="#model">The small model</a><a href="https://huggingface.co/rajehsravi332/kavach-qwen3.5-2b-lora">Hugging Face</a><a href="https://github.com/rajeshravi2004/kavach">Source code</a></nav>
+</header>
+
+<main>
+  <section class="stage" id="check" aria-labelledby="title">
+    <div class="inbox">
+      <h1 id="title">Can you spot the scam?</h1>
+      <p>Twelve messages, in five ways people write in India. Decide first, then see what a small AI model said.</p>
+      <ol id="list"></ol>
+    </div>
+    <div class="desk">
+      <p class="from"><span id="sender"></span><span id="channel"></span></p>
+      <blockquote id="bubble"></blockquote>
+      <p class="english" id="english" hidden></p>
+      <div class="ask" id="ask"><p>Would you trust this message?</p>
+        <button type="button" data-guess="scam">It's a scam</button><button type="button" data-guess="ok">It's not a scam</button></div>
+      <div class="answer" id="answer" tabindex="-1" hidden>
+        <h2><small>Kavach said</small> <span id="verdict"></span></h2>
+        <p id="advice"></p>
+        <p id="flags"></p>
+        <p id="truth"></p>
+        <button type="button" id="next">Next message</button>
+      </div>
+      <p class="tally" id="tally" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="plain" id="results" aria-labelledby="results-h">
+    <h2 id="results-h">How good is it?</h2>
+    <p class="lead">On 1,000 real messages it had never seen, Kavach did as well as a model 15 times its size.</p>
+    <table>
+      <thead><tr><th scope="col">Model</th><th scope="col">Scams caught <small>more is better</small></th><th scope="col">Genuine messages wrongly flagged <small>fewer is better</small></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Qwen3.5-2B before training <small>2 billion parameters</small></th><td style="--v:91">91%</td><td class="bad" style="--v:58">58%</td></tr>
+        <tr class="us"><th scope="row">Kavach <small>2 billion parameters</small></th><td style="--v:88">88%</td><td class="bad" style="--v:10">10%</td></tr>
+        <tr><th scope="row">Gemma 4 31B <small>31 billion parameters</small></th><td style="--v:89">89%</td><td class="bad" style="--v:10">10%</td></tr>
+      </tbody>
+    </table>
+    <div class="weak">
+      <h3>Where it is weak</h3>
+      <p>On invented messages that mix languages, such as Hinglish and Tanglish, it caught 96% of scams but wrongly flagged 51% of the genuine ones. It also flags some real bank and OTP messages, like the HDFC one above.</p>
+      <p>A “safe” answer does not prove a message is safe. If money is already gone, call <strong>1930</strong>, India's cyber crime helpline, or report it at <a href="https://cybercrime.gov.in">cybercrime.gov.in</a>.</p>
+    </div>
+  </section>
+
+  <section class="plain model" id="model" aria-labelledby="model-h">
+    <div>
+      <h2 id="model-h">The small model</h2>
+      <p class="lead">Kavach has 2 billion parameters. It runs on a laptop with a 4 GB NVIDIA graphics card, at about one second a message, with no internet.</p>
+      <p>That matters because the messages are private: nothing has to be sent to a company's server to be checked.</p>
+      <p>The answers on this page were recorded from the real model, mistakes included. It is too big to run inside a web page, so this page cannot check a message of your own. To do that, run it on your computer:</p>
+      <pre><code>git clone https://github.com/rajeshravi2004/kavach
+cd kavach
+pip install -r requirements-local.txt
+python try_model.py</code></pre>
+    </div>
+    <dl>
+      <div><dt>Starting model</dt><dd>Qwen3.5-2B, then fine-tuned</dd></div>
+      <div><dt>Trained on</dt><dd>3,929 labelled messages</dd></div>
+      <div><dt>Languages</dt><dd>English, Hindi, Tamil, Hinglish, Tanglish</dd></div>
+      <div><dt>Licence</dt><dd>Apache 2.0 for the code, CC BY 4.0 for the data</dd></div>
+      <div><dt>Data</dt><dd><a href="https://huggingface.co/datasets/rajehsravi332/kavach-india-scam-sms">kavach-india-scam-sms</a></dd></div>
+    </dl>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
