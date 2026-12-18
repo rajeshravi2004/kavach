@@ -30,7 +30,7 @@
         <div class="answer" id="answer" tabindex="-1">
           <h2 id="verdict"></h2>
           <p id="advice"></p>
-          <div id="why"><h3>Why</h3><ul id="signs"></ul></div>
+          <div id="why"><h3 id="why-h">Why</h3><ul id="signs"></ul></div>
           <p id="big" hidden></p>
           <button type="button" class="big" id="again">Check another message</button> <button type="button" class="plain-button" id="change">Change this one</button>
         </div>
@@ -50,14 +50,14 @@
       <thead><tr><th scope="col">Model</th><th scope="col">Scams caught <small>more is better</small></th><th scope="col">Genuine messages wrongly flagged <small>fewer is better</small></th></tr></thead>
       <tbody>
         <tr><th scope="row">Qwen3.5-2B before training <small>2 billion parameters</small></th><td style="--v:91">91%</td><td class="bad" style="--v:58">58%</td></tr>
-        <tr class="us"><th scope="row">The checker on this page <small>a 670 KB file</small></th><td style="--v:89">89%</td><td class="bad" style="--v:5">5%</td></tr>
+        <tr class="us"><th scope="row">The checker on this page <small>a 670 KB file</small></th><td style="--v:81">81%<small>and “not sure” on 8%</small></td><td class="bad" style="--v:1">1%<small>and “not sure” on 4%</small></td></tr>
         <tr><th scope="row">Kavach <small>2 billion parameters</small></th><td style="--v:88">88%</td><td class="bad" style="--v:10">10%</td></tr>
         <tr><th scope="row">Gemma 4 31B <small>31 billion parameters</small></th><td style="--v:89">89%</td><td class="bad" style="--v:10">10%</td></tr>
       </tbody>
     </table>
     <div class="weak">
       <h3>Where it is weak</h3>
-      <p>Those real messages are mostly short English ones. On invented messages that mix languages, such as Hinglish and Tanglish, the checker on this page caught 99% of scams but also warned about 29% of the genuine ones. It sometimes warns about real bills, or a friend asking for money.</p>
+      <p>Those real messages are mostly short English ones. On invented messages that mix languages, such as Hinglish and Tanglish, the checker on this page caught 97% of scams but also warned about 26% of the genuine ones, and said “not sure” about another 10%. It sometimes warns about real bills. When someone asks you for money, the words cannot show who is asking, so it says “not sure”.</p>
       <p>It only reads the words. It cannot open a link or look up a phone number, and a new kind of scam can get past it. “No signs of a scam” does not prove a message is safe. You can report a scam at <a href="https://cybercrime.gov.in">cybercrime.gov.in</a>.</p>
     </div>
   </section>

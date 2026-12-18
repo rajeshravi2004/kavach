@@ -2,6 +2,7 @@
 :root { --bg: #27286b; --on: #fff; --mark: #ffd54a; --ink: #17182f; --soft: #565870; --line: #d5d6e2; --paper: #f4f4f9; }
 [data-verdict="scam"] { --bg: #b3202c; }
 [data-verdict="suspicious"] { --bg: #a04a00; }
+[data-verdict="unsure"] { --bg: #4b4f63; }
 [data-verdict="spam"] { --bg: #855900; }
 [data-verdict="safe"] { --bg: #0e6b47; }
 * { box-sizing: border-box; }
@@ -59,7 +60,7 @@ mark { background: linear-gradient(var(--mark), var(--mark)) left / 0 100% no-re
 .plain a { color: #27286b; font-weight: 600; text-underline-offset: 4px; }
 table { width: 100%; border-collapse: collapse; margin: 30px 0 40px; }
 th, td { text-align: left; padding: 14px 24px 12px 0; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: bottom; }
-thead th { font-weight: 600; } th small { display: block; color: var(--soft); font-size: 16px; font-weight: 400; }
+thead th { font-weight: 600; } td small { display: block; font-size: 16px; font-weight: 400; } th small { display: block; color: var(--soft); font-size: 16px; font-weight: 400; }
 td { width: 31%; font-size: 26px; font-weight: 600; }
 td::after { content: ""; display: block; height: 12px; width: calc(var(--v) * 1%); background: #a9abc9; border-radius: 0 3px 3px 0; }
 .us th, .us td { font-weight: 700; } .us td::after { background: #0e6b47; } .us td.bad::after { background: #b3202c; }

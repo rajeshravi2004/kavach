@@ -8,10 +8,10 @@ Kavach (कवच, "armour") is a **2B-parameter model, fine-tuned with Adaption
 
 | Same held-out messages | Scams warned about | Genuine messages wrongly warned about |
 |---|---|---|
-| Page checker, 1,000 real messages | 89% | 5% |
-| Page checker, 250 synthetic code-mixed messages | 99% | 29% |
+| Page checker, 1,000 real messages | 81%, and "not sure" on 8% | 1%, and "not sure" on 4% |
+| Page checker, 250 synthetic code-mixed messages | 97%, and "not sure" on 2% | 26%, and "not sure" on 10% |
 
-The checker is a logistic regression over words and letter groups ([web/train_checker.py](web/train_checker.py)), trained on Kavach's training set plus about 240 everyday Indian alerts and chats written for it ([web/everyday.py](web/everyday.py)). Unlike Kavach, it does not name the kind of scam or write its own advice; the warning signs on the page are fixed patterns.
+The checker is a logistic regression over words and letter groups ([web/train_checker.py](web/train_checker.py)), trained on Kavach's training set plus about 240 everyday Indian alerts and chats written for it ([web/everyday.py](web/everyday.py)). [web/site/checker.js](web/site/checker.js) then looks for warning signs it can name. Without one it does not say "scam", and when someone asks for money it says "not sure", because the words cannot show who is asking. `node web/score.mjs` measures this. Unlike Kavach, it does not name the kind of scam or write its own advice; the warning signs on the page are fixed patterns.
 
 ```
 Input:  Analyze this message for scams.

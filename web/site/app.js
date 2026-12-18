@@ -5,12 +5,13 @@ const $ = (id) => document.getElementById(id);
 const SAYS = {
   scam: ["This looks like a scam", "Do not reply, click, call or pay. Block the sender and delete the message."],
   suspicious: ["Be careful with this one", "It has some signs of a scam. Check with the company or the person yourself, on a number or app you already trust."],
+  unsure: ["Not sure about this one", "The words alone cannot settle it. Check with the sender on a number or app you already trust before you do what it asks."],
+  money: ["Not sure: it could be real or a scam", "It may really be someone you know, or a scammer using their name. Before you pay, call them on the number you already have."],
   spam: ["This looks like advertising", "Probably a real promotion, not a trick to steal from you. If you want the offer, open the company's own app."],
   safe: ["No signs of a scam", "It reads like an ordinary message. Still, never share an OTP or PIN, and never pay someone you cannot check."],
   short: ["That is too short to judge", "Paste the whole message, with any link or phone number in it."],
 };
 const KAVACH = { scam: "a scam", suspicious: "suspicious", spam: "just advertising", safe: "safe" };
-const COMMON = new Set("a an and are as at be by call can customer dear do for from has have hi i if in is it me my no not of ok on or our please sir so that the this to us was we will with you your and am aap aapka aapke hai ho ka ke ki ko main me mein par se indha unga ungal இந்த உங்கள் ஒரு आपका आपके है हो का के की को में से पर".split(" "));
 
 const examples = (await (await fetch("examples.json")).json()).map((e) => ({ ...e, ...parseAnswer(e.raw) }));
 const ORDER = [0, 9, 3, 8, 1, 5, 11, 4];
@@ -18,7 +19,7 @@ let loading = null;
 const checker = () => loading ??= fetch("checker.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(makeChecker).catch((e) => { loading = null; throw e; });
 
 function drawBubble(message, words) {
-  const loud = new Set(words.filter((w) => !COMMON.has(w)));
+  const loud = new Set(words);
   $("bubble").replaceChildren(...message.split(/(\p{L}[\p{L}\u0900-\u0dff]*)/gu).map((part, i) => {
     if (i % 2 === 0 || !loud.has(part.toLowerCase())) return part;
     const mark = document.createElement("mark"); mark.textContent = part; return mark;
@@ -31,12 +32,14 @@ async function check(example = null) {
   $("go").disabled = true; $("go").textContent = "Reading it…";
   try {
     const result = judge(message, await checker());
-    const verdict = result.known < 8 || message.length < 12 ? "short" : result.verdict;
-    $("verdict").textContent = SAYS[verdict][0];
-    $("advice").textContent = SAYS[verdict][1];
+    const tooShort = !result.asksMoney && (result.known < 8 || message.length < 12);
+    const verdict = tooShort ? "short" : result.verdict, says = SAYS[verdict === "unsure" && result.asksMoney ? "money" : verdict];
+    $("verdict").textContent = says[0];
+    $("advice").textContent = says[1];
     const signs = verdict === "short" ? [] : result.signs.slice(0, 4);
     $("signs").replaceChildren(...signs.map((s) => { const li = document.createElement("li"); li.textContent = s; return li; }));
     $("why").hidden = !signs.length;
+    $("why-h").textContent = verdict === "unsure" ? "How it could be a scam" : "Why";
     $("big").hidden = !example?.verdict;
     if (example?.verdict) $("big").textContent = `The full Kavach model, with 2 billion parameters, called this one ${KAVACH[example.verdict]}. That answer was recorded.`;
     drawBubble(message, verdict === "short" ? [] : result.words);
